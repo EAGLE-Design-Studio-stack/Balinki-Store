@@ -108,13 +108,14 @@ service cloud.firestore {
           'stock', 'categories', 'featured', 'createdAt', 'updatedAt'
         ]) &&
         data.keys().hasOnly([
-          'id', 'name', 'description', 'imageUrl', 'artworkKey',
+          'id', 'name', 'description', 'brand', 'imageUrl', 'artworkKey',
           'packSize', 'mrp', 'price', 'stock', 'categories',
           'featured', 'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         isNonEmptyString(data.name, 2, 100) &&
         data.description is string && data.description.size() <= 500 &&
+        isOptionalString(data, 'brand', 60) &&
         isOptionalString(data, 'imageUrl', 600) &&
         isOptionalString(data, 'artworkKey', 40) &&
         isNonEmptyString(data.packSize, 1, 48) &&
@@ -169,8 +170,11 @@ service cloud.firestore {
           'id', 'orderNumber', 'userId', 'customerName', 'customerPhone',
           'deliveryAddress', 'pinCode', 'distanceKm', 'deliveryMode',
           'etaMinutes', 'items', 'itemTotal', 'deliveryFee', 'grandTotal',
-          'paymentMethod', 'status', 'riderId', 'riderName', 'riderPhone',
-          'riderVehicle', 'createdAt', 'updatedAt'
+          'paymentMethod', 'status', 'deliveryOtp', 'otpVerified', 'deliveredAt',
+          'riderId', 'riderName', 'riderPhone', 'riderVehicle', 'vendorId',
+          'vendorName', 'pickupAddress', 'pickupLat', 'pickupLng', 'dropLat',
+          'dropLng', 'riderLat', 'riderLng', 'riderStage', 'locationUpdatedAt',
+          'createdAt', 'updatedAt'
         ]) &&
         isValidId(data.id) &&
         isNonEmptyString(data.orderNumber, 3, 24) &&
@@ -188,24 +192,93 @@ service cloud.firestore {
         data.grandTotal is number && data.grandTotal >= 0 &&
         data.paymentMethod in ['COD', 'UPI'] &&
         data.status in ['Order Placed', 'Packed', 'Out for Delivery', 'Delivered', 'Cancelled'] &&
+        isOptionalString(data, 'deliveryOtp', 6) &&
+        (!('otpVerified' in data) || data.otpVerified is bool) &&
+        isOptionalString(data, 'deliveredAt', 40) &&
         isOptionalString(data, 'riderId', 64) &&
         isOptionalString(data, 'riderName', 64) &&
         isOptionalString(data, 'riderPhone', 15) &&
         isOptionalString(data, 'riderVehicle', 48) &&
+        isOptionalString(data, 'vendorId', 64) &&
+        isOptionalString(data, 'vendorName', 100) &&
+        isOptionalString(data, 'pickupAddress', 220) &&
+        isOptionalNumber(data, 'pickupLat') &&
+        isOptionalNumber(data, 'pickupLng') &&
+        isOptionalNumber(data, 'dropLat') &&
+        isOptionalNumber(data, 'dropLng') &&
+        isOptionalNumber(data, 'riderLat') &&
+        isOptionalNumber(data, 'riderLng') &&
+        isOptionalString(data, 'riderStage', 32) &&
+        isOptionalString(data, 'locationUpdatedAt', 40) &&
         data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVendor(data) {
+      return data.keys().hasAll(['id', 'name', 'ownerName', 'phone', 'address', 'city', 'pinCode', 'lat', 'lng', 'expressRadiusKm', 'expressDeliveryMinutes', 'isOpen', 'active', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'name', 'ownerName', 'ownerEmail', 'phone', 'address', 'city',
+          'pinCode', 'lat', 'lng', 'expressRadiusKm', 'expressDeliveryMinutes',
+          'isOpen', 'active', 'shopCategory', 'description', 'prepTimeMinutes',
+          'readyForInstantDelivery', 'approvalStatus', 'accentColor', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isNonEmptyString(data.name, 2, 100) &&
+        isNonEmptyString(data.ownerName, 2, 64) &&
+        isOptionalString(data, 'ownerEmail', 120) &&
+        isNonEmptyString(data.phone, 10, 15) &&
+        isNonEmptyString(data.address, 4, 200) &&
+        isNonEmptyString(data.city, 2, 80) &&
+        data.pinCode is string && data.pinCode.size() == 6 && data.pinCode.matches('^[0-9]{6}$') &&
+        data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+        data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+        data.expressRadiusKm is number && data.expressRadiusKm >= 0.5 && data.expressRadiusKm <= 50 &&
+        data.expressDeliveryMinutes is number && data.expressDeliveryMinutes >= 5 && data.expressDeliveryMinutes <= 120 &&
+        data.isOpen is bool &&
+        data.active is bool &&
+        isOptionalString(data, 'shopCategory', 64) &&
+        isOptionalString(data, 'description', 220) &&
+        isOptionalNumber(data, 'prepTimeMinutes') &&
+        (!( 'readyForInstantDelivery' in data ) || data.readyForInstantDelivery is bool) &&
+        isOptionalString(data, 'approvalStatus', 24) &&
+        isOptionalString(data, 'accentColor', 20) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidVendorInventory(data) {
+      return data.keys().hasAll(['id', 'vendorId', 'productId', 'price', 'mrp', 'stock', 'available', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'vendorId', 'productId', 'price', 'mrp', 'stock', 'available', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.vendorId) &&
+        isValidId(data.productId) &&
+        data.price is number && data.price >= 0 && data.price <= 500000 &&
+        data.mrp is number && data.mrp >= 0 && data.mrp <= 500000 &&
+        data.stock is number && data.stock >= 0 && data.stock <= 100000 &&
+        data.available is bool &&
         data.updatedAt is timestamp;
     }
 
     function isValidRider(data) {
       return data.keys().hasAll(['id', 'name', 'phone', 'vehicle', 'status', 'active', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['id', 'name', 'phone', 'vehicle', 'zone', 'status', 'active', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'id', 'riderCode', 'name', 'phone', 'address', 'aadhaarNumber',
+          'bikeNumber', 'vehicle', 'zone', 'status', 'active', 'lat', 'lng',
+          'lastLocationUpdatedAt', 'createdAt', 'updatedAt'
+        ]) &&
         isValidId(data.id) &&
+        isOptionalString(data, 'riderCode', 24) &&
         isNonEmptyString(data.name, 2, 64) &&
         isNonEmptyString(data.phone, 10, 15) &&
+        isOptionalString(data, 'address', 200) &&
+        isOptionalString(data, 'aadhaarNumber', 20) &&
+        isOptionalString(data, 'bikeNumber', 32) &&
         isNonEmptyString(data.vehicle, 2, 48) &&
         isOptionalString(data, 'zone', 80) &&
         data.status in ['Available', 'On Delivery', 'Offline'] &&
         data.active is bool &&
+        isOptionalNumber(data, 'lat') &&
+        isOptionalNumber(data, 'lng') &&
+        isOptionalString(data, 'lastLocationUpdatedAt', 40) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -297,7 +370,10 @@ service cloud.firestore {
         incoming().userId == existing().userId &&
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time && (
-          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'riderId', 'riderName', 'riderPhone', 'riderVehicle', 'updatedAt'])) ||
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'otpVerified', 'deliveredAt', 'riderId', 'riderName', 'riderPhone',
+            'riderVehicle', 'riderLat', 'riderLng', 'riderStage', 'locationUpdatedAt', 'updatedAt'
+          ])) ||
           (existing().userId == request.auth.uid &&
             existing().status == 'Order Placed' &&
             incoming().status == 'Cancelled' &&
@@ -319,6 +395,28 @@ service cloud.firestore {
         incoming().createdAt == existing().createdAt &&
         incoming().updatedAt == request.time;
       allow delete: if isAdmin() && isValidId(riderId);
+    }
+
+    // ---- Multi-Vendor Stores (Public Read, Admin Write) ----
+    match /vendors/{vendorId} {
+      allow get: if isValidId(vendorId);
+      allow list: if resource.data.active == true || isAdmin();
+      allow create: if isAdmin() && isValidId(vendorId) && isValidVendor(incoming()) &&
+        incoming().id == vendorId && incoming().updatedAt == request.time;
+      allow update: if isValidVendor(incoming()) && isAdmin() &&
+        incoming().id == existing().id && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(vendorId);
+    }
+
+    // ---- Vendor Inventory Overrides (Public Read, Admin Write) ----
+    match /vendorInventory/{invId} {
+      allow get: if isValidId(invId);
+      allow list: if resource.data.stock >= 0;
+      allow create: if isAdmin() && isValidId(invId) && isValidVendorInventory(incoming()) &&
+        incoming().id == invId && incoming().updatedAt == request.time;
+      allow update: if isValidVendorInventory(incoming()) && isAdmin() &&
+        incoming().id == existing().id && incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(invId);
     }
 
     // ---- Admins Allowlist (Read-only from client) ----

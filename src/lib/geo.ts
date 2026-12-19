@@ -55,7 +55,7 @@ export function calculateDeliveryQuote(
       etaMinutes: settings.expressDeliveryMinutes,
       deliveryFee,
       freeDeliveryShortfall,
-      notice: `You are ${distanceKm.toFixed(1)} km from our Durga Mandap Road store — within the ${settings.expressRadiusKm} km Express zone.`,
+      notice: `You are ${distanceKm.toFixed(1)} km from ${settings.storeName} — within the ${settings.expressRadiusKm} km Express zone.`,
     };
   }
 

@@ -24,6 +24,52 @@ export interface StoreSettings {
   updatedAt?: string;
 }
 
+export interface VendorStore {
+  id: string;
+  name: string;
+  ownerName: string;
+  ownerEmail: string;
+  phone: string;
+  accessPin: string;
+  address: string;
+  city: string;
+  pinCode: string;
+  lat: number;
+  lng: number;
+  expressRadiusKm: number;
+  expressDeliveryMinutes: number;
+  isOpen: boolean;
+  active: boolean;
+  shopCategory?: string;
+  description?: string;
+  prepTimeMinutes?: number;
+  readyForInstantDelivery?: boolean;
+  approvalStatus?: 'Approved' | 'Pending' | 'Paused';
+  accentColor?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface VendorInventoryItem {
+  id: string; // `${vendorId}__${productId}`
+  vendorId: string;
+  productId: string;
+  price: number;
+  mrp: number;
+  stock: number;
+  available: boolean;
+  isCustom?: boolean;
+  // Optional overrides or custom product metadata
+  name?: string;
+  description?: string;
+  imageUrl?: string;
+  artworkKey?: string;
+  packSize?: string;
+  categories?: string[];
+  featured?: boolean;
+  updatedAt?: string;
+}
+
 export interface Category {
   id: string;
   name: string;
@@ -49,6 +95,7 @@ export interface Product {
   id: string;
   name: string;
   description: string;
+  brand?: string;
   imageUrl?: string;
   artworkKey?: string;
   packSize: string;
@@ -57,12 +104,14 @@ export interface Product {
   stock: number;
   categories: string[];
   featured: boolean;
+  vendorId?: string;
   createdAt?: string;
   updatedAt?: string;
 }
 
 export interface CartItem {
   productId: string;
+  vendorId?: string;
   name: string;
   packSize: string;
   price: number;
@@ -78,9 +127,27 @@ export interface UserProfile {
   phone: string;
   phoneVerified: boolean;
   email?: string;
+  address?: string;
+  landmark?: string;
+  city?: string;
+  pinCode?: string;
   authMode: 'firebase' | 'otp-local';
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface CustomerRecord {
+  uid: string;
+  fullName: string;
+  phone: string;
+  email?: string;
+  address?: string;
+  landmark?: string;
+  city?: string;
+  pinCode?: string;
+  signupMethod: 'google' | 'phone';
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface UserAddress {
@@ -111,26 +178,64 @@ export interface OrderItemSnapshot {
 
 export type RiderStatus = 'Available' | 'On Delivery' | 'Offline';
 
+export type RiderStage =
+  | 'heading_to_shop'
+  | 'at_shop'
+  | 'out_for_delivery'
+  | 'delivered';
+
 export interface Rider {
   id: string;
+  riderCode?: string;
   name: string;
   phone: string;
+  address?: string;
+  aadhaarNumber?: string;
+  bikeNumber?: string;
   vehicle: string;
   zone?: string;
+  loginPin?: string;
   status: RiderStatus;
   active: boolean;
+  lat?: number;
+  lng?: number;
+  lastLocationUpdatedAt?: string;
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface RiderApplication {
+  id: string;
+  riderId?: string;
+  riderCode?: string;
+  fullName: string;
+  phone: string;
+  address: string;
+  aadhaarNumber: string;
+  bikeNumber: string;
+  vehicleType: string;
+  zone: string;
+  pin: string;
+  status: 'Pending' | 'Approved' | 'Rejected';
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Order {
   id: string;
   orderNumber: string;
   userId: string;
+  vendorId?: string;
+  vendorName?: string;
+  pickupAddress?: string;
+  pickupLat?: number;
+  pickupLng?: number;
   customerName: string;
   customerPhone: string;
   deliveryAddress: string;
   pinCode: string;
+  dropLat?: number;
+  dropLng?: number;
   distanceKm: number;
   deliveryMode: DeliveryMode;
   etaMinutes: number;
@@ -140,10 +245,17 @@ export interface Order {
   grandTotal: number;
   paymentMethod: PaymentMethod;
   status: OrderStatus;
+  deliveryOtp?: string;
+  otpVerified?: boolean;
+  deliveredAt?: string;
   riderId?: string;
   riderName?: string;
   riderPhone?: string;
   riderVehicle?: string;
+  riderLat?: number;
+  riderLng?: number;
+  riderStage?: RiderStage;
+  locationUpdatedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -157,4 +269,4 @@ export interface SelectedLocation {
   source: 'preset' | 'gps' | 'address';
 }
 
-export type AppView = 'store' | 'tracking' | 'profile' | 'admin';
+export type AppView = 'store' | 'tracking' | 'profile' | 'admin' | 'vendor' | 'rider';

@@ -7,12 +7,14 @@ import {
   MapPin,
   Package,
   Phone,
+  ShieldCheck,
   ShoppingBag,
   Store,
   Truck,
 } from 'lucide-react';
 import type { Order, OrderStatus, StoreSettings } from '../types';
 import { formatINR } from '../lib/geo';
+import { getRiderStageLabel, LiveRouteMap } from './LiveRouteMap';
 
 interface OrderTrackingViewProps {
   orders: Order[];
@@ -24,9 +26,9 @@ interface OrderTrackingViewProps {
 }
 
 const STEPS: { key: OrderStatus; label: string; caption: string }[] = [
-  { key: 'Order Placed', label: 'Order Placed', caption: 'Received at store' },
-  { key: 'Packed', label: 'Packed', caption: 'Gift-checked & bagged' },
-  { key: 'Out for Delivery', label: 'Out for Delivery', caption: 'Rider on the way' },
+  { key: 'Order Placed', label: 'Order Placed', caption: 'Sent to shop' },
+  { key: 'Packed', label: 'Ready for Pickup', caption: 'Packed at shop' },
+  { key: 'Out for Delivery', label: 'Out for Delivery', caption: 'Balinki rider en route' },
   { key: 'Delivered', label: 'Delivered', caption: 'Handed over safely' },
 ];
 
@@ -92,15 +94,6 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
       ? -1
       : Math.max(0, STEPS.findIndex((s) => s.key === activeOrder.status));
 
-  const riderProgress =
-    activeOrder.status === 'Delivered'
-      ? 100
-      : activeOrder.status === 'Out for Delivery'
-      ? 68
-      : activeOrder.status === 'Packed'
-      ? 24
-      : 6;
-
   const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const secs = String(secondsLeft % 60).padStart(2, '0');
 
@@ -161,23 +154,55 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
                 : settings.standardEtaText}
             </h1>
             <p className="text-sm text-zinc-500 mt-1">
-              {activeOrder.deliveryAddress}, {activeOrder.pinCode} ({activeOrder.distanceKm.toFixed(1)} km from store)
+              {activeOrder.deliveryAddress}, {activeOrder.pinCode} ({activeOrder.distanceKm.toFixed(1)} km from{' '}
+              {activeOrder.vendorName || settings.storeName})
             </p>
           </div>
 
-          {activeOrder.deliveryMode === 'express' &&
-            activeOrder.status !== 'Delivered' &&
-            activeOrder.status !== 'Cancelled' && (
-              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-5 py-3.5 text-center shrink-0">
-                <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-800">
-                  <Clock className="w-3.5 h-3.5" />
-                  Express Timer
+          <div className="flex flex-wrap items-stretch gap-3 shrink-0">
+            {activeOrder.deliveryOtp &&
+              activeOrder.status !== 'Delivered' &&
+              activeOrder.status !== 'Cancelled' && (
+                <div className="rounded-xl bg-[#0B2A6B] text-white px-5 py-3 text-center shadow-sm">
+                  <div className="flex items-center justify-center gap-1.5 text-[11px] font-semibold text-amber-300">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    Delivery OTP
+                  </div>
+                  <div className="font-mono tabular-nums text-3xl font-extrabold tracking-[0.22em] mt-0.5 pl-1">
+                    {activeOrder.deliveryOtp}
+                  </div>
+                  <p className="text-[10px] text-blue-200 mt-0.5">
+                    Share at doorstep to verify
+                  </p>
                 </div>
-                <div className="font-mono tabular-nums text-3xl font-bold text-emerald-700 mt-0.5">
-                  {mins}:{secs}
+              )}
+
+            {activeOrder.status === 'Delivered' && activeOrder.otpVerified && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-5 py-3 text-center flex flex-col justify-center">
+                <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-800">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                  OTP Verified Delivery
                 </div>
+                <p className="text-[11px] text-emerald-700 mt-0.5">
+                  Handed over securely
+                </p>
               </div>
             )}
+
+            {activeOrder.deliveryMode === 'express' &&
+              activeOrder.status !== 'Delivered' &&
+              activeOrder.status !== 'Cancelled' && (
+                <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-5 py-3.5 text-center flex flex-col justify-center">
+                  <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-800">
+                    <Clock className="w-3.5 h-3.5" />
+                    Express Timer
+                  </div>
+                  <div className="font-mono tabular-nums text-3xl font-bold text-emerald-700 mt-0.5">
+                    {mins}:{secs}
+                  </div>
+                </div>
+              )}
+          </div>
         </div>
 
         {/* Step-by-Step Progress Bar */}
@@ -226,65 +251,37 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
 
         {/* Interactive Stylized Rider Route Map Preview */}
         <div className="grid grid-cols-1 lg:grid-cols-3">
-          <div className="lg:col-span-2 p-6 sm:p-8 bg-zinc-50/80 border-b lg:border-b-0 lg:border-r border-zinc-100">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="text-sm font-bold text-zinc-900">Live Route Preview</h2>
+          <div className="lg:col-span-2 p-6 sm:p-8 bg-zinc-50/80 border-b lg:border-b-0 lg:border-r border-zinc-100 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[#0B2A6B]">
+                  Live Delivery Partner Location
+                </h2>
+                <p className="text-[11px] font-semibold text-[#EA580C]">
+                  {getRiderStageLabel(activeOrder.riderStage, activeOrder.status)}
+                </p>
+              </div>
               <span className="text-xs text-zinc-500 font-mono tabular-nums">
-                {activeOrder.distanceKm.toFixed(1)} km · Sariya, Giridih
+                {activeOrder.distanceKm.toFixed(1)} km · Balinki Delivery
               </span>
             </div>
 
-            <div className="relative rounded-xl border border-orange-200/80 bg-[#F4F6FA] overflow-hidden h-56 sm:h-64">
-              <svg
-                viewBox="0 0 600 260"
-                className="w-full h-full object-cover"
-                aria-label="Delivery route from Balinki Stationery and Gift Shop to destination"
-              >
-                <rect x="0" y="0" width="600" height="260" fill="#F2F5FA" />
-                <path d="M0 70 L600 70 M0 165 L600 165 M120 0 L120 260 M300 0 L300 260 M465 0 L465 260" stroke="#DFE5F0" strokeWidth="14" fill="none" />
-                <path d="M0 115 L600 115 M210 0 L210 260 M390 0 L390 260" stroke="#FFFFFF" strokeWidth="6" fill="none" />
+            <LiveRouteMap order={activeOrder} heightClass="h-60 sm:h-64" />
 
-                <circle cx="95" cy="180" r="92" fill="#F97316" fillOpacity="0.09" stroke="#F97316" strokeOpacity="0.45" strokeDasharray="6 6" strokeWidth="1.5" />
-
-                <path
-                  d="M 95 180 C 170 180, 195 115, 290 115 C 380 115, 415 80, 505 80"
-                  fill="none"
-                  stroke="#94A3B8"
-                  strokeWidth="4"
-                  strokeDasharray="8 6"
-                  strokeLinecap="round"
-                />
-
-                <path
-                  d="M 95 180 C 170 180, 195 115, 290 115 C 380 115, 415 80, 505 80"
-                  fill="none"
-                  stroke="#F97316"
-                  strokeWidth="5"
-                  strokeLinecap="round"
-                  pathLength={100}
-                  strokeDasharray={`${riderProgress} 100`}
-                />
-
-                <circle cx="95" cy="180" r="14" fill="#0B2A6B" />
-                <text x="95" y="212" textAnchor="middle" fill="#0B2A6B" fontSize="11" fontWeight="700">
-                  Balinki Shop
-                </text>
-
-                <circle cx="505" cy="80" r="14" fill="#F97316" />
-                <text x="505" y="112" textAnchor="middle" fill="#C2410C" fontSize="11" fontWeight="700">
-                  Delivery Spot
-                </text>
-              </svg>
-
-              <div className="absolute left-4 bottom-3 bg-white/95 backdrop-blur-sm border border-orange-200 rounded-xl px-3.5 py-2.5 flex items-center gap-3 shadow-sm max-w-[90%]">
-                <div className={`w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0 ${activeOrder.riderName ? 'bg-[#F97316]' : 'bg-[#0B2A6B]'}`}>
+            <div className="bg-white border border-orange-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div
+                  className={`w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0 ${
+                    activeOrder.riderName ? 'bg-[#F97316]' : 'bg-[#0B2A6B]'
+                  }`}
+                >
                   {activeOrder.riderName ? <Bike className="w-4 h-4" /> : <Store className="w-4 h-4" />}
                 </div>
                 <div className="text-xs min-w-0">
                   {activeOrder.riderName ? (
                     <>
                       <p className="font-bold text-[#0B2A6B] truncate">
-                        Rider: {activeOrder.riderName}
+                        Balinki Partner: {activeOrder.riderName}
                       </p>
                       <p className="text-zinc-600 flex items-center gap-1.5 truncate">
                         <Phone className="w-3 h-3 shrink-0" />
@@ -296,12 +293,21 @@ export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
                     </>
                   ) : (
                     <>
-                      <p className="font-bold text-[#0B2A6B]">Assigning delivery rider</p>
-                      <p className="text-zinc-500">Store team is preparing your order</p>
+                      <p className="font-bold text-[#0B2A6B]">
+                        Assigning nearest Balinki delivery partner
+                      </p>
+                      <p className="text-zinc-500 truncate">
+                        Pickup shop: {activeOrder.vendorName || settings.storeName}
+                      </p>
                     </>
                   )}
                 </div>
               </div>
+              {activeOrder.locationUpdatedAt && (
+                <span className="text-[10px] font-mono text-zinc-500">
+                  Updated {new Date(activeOrder.locationUpdatedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                </span>
+              )}
             </div>
           </div>
 

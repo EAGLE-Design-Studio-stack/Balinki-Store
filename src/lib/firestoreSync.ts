@@ -26,6 +26,8 @@ import type {
   StoreSettings,
   UserAddress,
   UserProfile,
+  VendorInventoryItem,
+  VendorStore,
 } from '../types';
 
 function tsToIso(value: unknown): string {
@@ -199,6 +201,7 @@ export async function fetchProductsFromCloud(): Promise<Product[] | null> {
         id: String(d.id ?? docSnap.id),
         name: String(d.name ?? ''),
         description: String(d.description ?? ''),
+        brand: d.brand ? String(d.brand) : undefined,
         imageUrl: d.imageUrl ? String(d.imageUrl) : undefined,
         artworkKey: d.artworkKey ? String(d.artworkKey) : undefined,
         packSize: String(d.packSize ?? '1 pc'),
@@ -232,6 +235,7 @@ export async function upsertProductInCloud(product: Product, isNew: boolean): Pr
     featured: Boolean(product.featured),
     updatedAt: serverTimestamp(),
   };
+  if (product.brand) basePayload.brand = product.brand.trim().slice(0, 60);
   if (product.imageUrl) basePayload.imageUrl = product.imageUrl.trim().slice(0, 600);
   if (product.artworkKey) basePayload.artworkKey = product.artworkKey.trim().slice(0, 40);
 
@@ -363,6 +367,28 @@ export async function upsertUserProfileInCloud(profile: UserProfile): Promise<vo
   }
 }
 
+export async function fetchAllUsersFromCloud(): Promise<UserProfile[]> {
+  const path = 'users';
+  try {
+    const snap = await getDocs(query(collection(db, path), limit(150)));
+    return snap.docs.map((docSnap) => {
+      const d = docSnap.data();
+      return {
+        uid: String(d.uid ?? docSnap.id),
+        fullName: String(d.fullName ?? 'Customer'),
+        phone: String(d.phone ?? ''),
+        phoneVerified: Boolean(d.phoneVerified),
+        email: d.email ? String(d.email) : undefined,
+        authMode: 'firebase',
+        createdAt: tsToIso(d.createdAt),
+        updatedAt: tsToIso(d.updatedAt),
+      };
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
 export async function fetchAddressesFromCloud(uid: string): Promise<UserAddress[]> {
   const path = `users/${uid}/addresses`;
   try {
@@ -449,10 +475,24 @@ export async function fetchOrdersFromCloud(uid: string, isAdmin: boolean): Promi
         grandTotal: Number(d.grandTotal ?? 0),
         paymentMethod: d.paymentMethod === 'UPI' ? 'UPI' : 'COD',
         status: (d.status as OrderStatus) || 'Order Placed',
+        deliveryOtp: d.deliveryOtp ? String(d.deliveryOtp) : undefined,
+        otpVerified: Boolean(d.otpVerified),
+        deliveredAt: d.deliveredAt ? String(d.deliveredAt) : undefined,
         riderId: d.riderId ? String(d.riderId) : undefined,
         riderName: d.riderName ? String(d.riderName) : undefined,
         riderPhone: d.riderPhone ? String(d.riderPhone) : undefined,
         riderVehicle: d.riderVehicle ? String(d.riderVehicle) : undefined,
+        vendorId: d.vendorId ? String(d.vendorId) : undefined,
+        vendorName: d.vendorName ? String(d.vendorName) : undefined,
+        pickupAddress: d.pickupAddress ? String(d.pickupAddress) : undefined,
+        pickupLat: typeof d.pickupLat === 'number' ? d.pickupLat : undefined,
+        pickupLng: typeof d.pickupLng === 'number' ? d.pickupLng : undefined,
+        dropLat: typeof d.dropLat === 'number' ? d.dropLat : undefined,
+        dropLng: typeof d.dropLng === 'number' ? d.dropLng : undefined,
+        riderLat: typeof d.riderLat === 'number' ? d.riderLat : undefined,
+        riderLng: typeof d.riderLng === 'number' ? d.riderLng : undefined,
+        riderStage: d.riderStage ? String(d.riderStage) : undefined,
+        locationUpdatedAt: d.locationUpdatedAt ? String(d.locationUpdatedAt) : undefined,
         createdAt: tsToIso(d.createdAt),
         updatedAt: tsToIso(d.updatedAt),
       } as Order;
@@ -486,10 +526,24 @@ export async function createOrderInCloud(order: Order): Promise<void> {
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
+    if (order.deliveryOtp) payload.deliveryOtp = order.deliveryOtp.slice(0, 6);
+    if (order.otpVerified !== undefined) payload.otpVerified = Boolean(order.otpVerified);
+    if (order.deliveredAt) payload.deliveredAt = order.deliveredAt.slice(0, 40);
     if (order.riderId) payload.riderId = order.riderId.slice(0, 64);
     if (order.riderName) payload.riderName = order.riderName.slice(0, 64);
     if (order.riderPhone) payload.riderPhone = order.riderPhone.slice(0, 15);
     if (order.riderVehicle) payload.riderVehicle = order.riderVehicle.slice(0, 48);
+    if (order.vendorId) payload.vendorId = order.vendorId.slice(0, 64);
+    if (order.vendorName) payload.vendorName = order.vendorName.slice(0, 100);
+    if (order.pickupAddress) payload.pickupAddress = order.pickupAddress.slice(0, 220);
+    if (typeof order.pickupLat === 'number') payload.pickupLat = order.pickupLat;
+    if (typeof order.pickupLng === 'number') payload.pickupLng = order.pickupLng;
+    if (typeof order.dropLat === 'number') payload.dropLat = order.dropLat;
+    if (typeof order.dropLng === 'number') payload.dropLng = order.dropLng;
+    if (typeof order.riderLat === 'number') payload.riderLat = order.riderLat;
+    if (typeof order.riderLng === 'number') payload.riderLng = order.riderLng;
+    if (order.riderStage) payload.riderStage = order.riderStage.slice(0, 32);
+    if (order.locationUpdatedAt) payload.locationUpdatedAt = order.locationUpdatedAt.slice(0, 40);
     await setDoc(doc(db, 'orders', order.id), payload);
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
@@ -499,7 +553,18 @@ export async function createOrderInCloud(order: Order): Promise<void> {
 export async function updateOrderStatusInCloud(
   orderId: string,
   status: OrderStatus,
-  rider?: { id?: string; name?: string; phone?: string; vehicle?: string } | null
+  rider?: {
+    id?: string;
+    name?: string;
+    phone?: string;
+    vehicle?: string;
+    lat?: number;
+    lng?: number;
+    stage?: string;
+    locationUpdatedAt?: string;
+    otpVerified?: boolean;
+    deliveredAt?: string;
+  } | null
 ): Promise<boolean> {
   const path = `orders/${orderId}`;
   const ref = doc(db, 'orders', orderId);
@@ -517,11 +582,20 @@ export async function updateOrderStatusInCloud(
       payload.riderName = '';
       payload.riderPhone = '';
       payload.riderVehicle = '';
+      payload.riderStage = '';
     } else if (rider) {
       if (rider.id !== undefined) payload.riderId = rider.id.slice(0, 64);
       if (rider.name !== undefined) payload.riderName = rider.name.slice(0, 64);
       if (rider.phone !== undefined) payload.riderPhone = rider.phone.slice(0, 15);
       if (rider.vehicle !== undefined) payload.riderVehicle = rider.vehicle.slice(0, 48);
+      if (typeof rider.lat === 'number') payload.riderLat = rider.lat;
+      if (typeof rider.lng === 'number') payload.riderLng = rider.lng;
+      if (rider.stage !== undefined) payload.riderStage = rider.stage.slice(0, 32);
+      if (rider.locationUpdatedAt !== undefined) {
+        payload.locationUpdatedAt = rider.locationUpdatedAt.slice(0, 40);
+      }
+      if (rider.otpVerified !== undefined) payload.otpVerified = Boolean(rider.otpVerified);
+      if (rider.deliveredAt !== undefined) payload.deliveredAt = rider.deliveredAt.slice(0, 40);
     }
     await updateDoc(ref, payload);
     return true;
@@ -539,12 +613,19 @@ export async function fetchRidersFromCloud(): Promise<Rider[] | null> {
       const d = docSnap.data();
       return {
         id: String(d.id ?? docSnap.id),
+        riderCode: d.riderCode ? String(d.riderCode) : undefined,
         name: String(d.name ?? ''),
         phone: String(d.phone ?? ''),
+        address: d.address ? String(d.address) : undefined,
+        aadhaarNumber: d.aadhaarNumber ? String(d.aadhaarNumber) : undefined,
+        bikeNumber: d.bikeNumber ? String(d.bikeNumber) : undefined,
         vehicle: String(d.vehicle ?? ''),
         zone: d.zone ? String(d.zone) : '',
         status: (d.status as RiderStatus) || 'Available',
         active: Boolean(d.active),
+        lat: typeof d.lat === 'number' ? d.lat : undefined,
+        lng: typeof d.lng === 'number' ? d.lng : undefined,
+        lastLocationUpdatedAt: d.lastLocationUpdatedAt ? String(d.lastLocationUpdatedAt) : undefined,
         createdAt: tsToIso(d.createdAt),
         updatedAt: tsToIso(d.updatedAt),
       };
@@ -567,6 +648,15 @@ export async function upsertRiderInCloud(rider: Rider, isNew: boolean): Promise<
     active: Boolean(rider.active),
     updatedAt: serverTimestamp(),
   };
+  if (rider.riderCode) basePayload.riderCode = rider.riderCode.trim().slice(0, 24);
+  if (rider.address) basePayload.address = rider.address.trim().slice(0, 200);
+  if (rider.aadhaarNumber) basePayload.aadhaarNumber = rider.aadhaarNumber.trim().slice(0, 20);
+  if (rider.bikeNumber) basePayload.bikeNumber = rider.bikeNumber.trim().slice(0, 32);
+  if (typeof rider.lat === 'number') basePayload.lat = rider.lat;
+  if (typeof rider.lng === 'number') basePayload.lng = rider.lng;
+  if (rider.lastLocationUpdatedAt) {
+    basePayload.lastLocationUpdatedAt = rider.lastLocationUpdatedAt.slice(0, 40);
+  }
   try {
     if (isNew) {
       await setDoc(ref, { ...basePayload, createdAt: serverTimestamp() });
@@ -589,5 +679,63 @@ export async function deleteRiderInCloud(riderId: string): Promise<void> {
     await deleteDoc(doc(db, 'riders', riderId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function upsertVendorInCloud(vendor: VendorStore): Promise<void> {
+  const path = `vendors/${vendor.id}`;
+  try {
+    await setDoc(doc(db, 'vendors', vendor.id), {
+      id: vendor.id,
+      name: vendor.name.trim().slice(0, 100),
+      ownerName: vendor.ownerName.trim().slice(0, 64),
+      ownerEmail: (vendor.ownerEmail ?? '').trim().slice(0, 120),
+      phone: vendor.phone.trim().slice(0, 15),
+      address: vendor.address.trim().slice(0, 200),
+      city: vendor.city.trim().slice(0, 80),
+      pinCode: vendor.pinCode.trim().slice(0, 6),
+      lat: Number(vendor.lat),
+      lng: Number(vendor.lng),
+      expressRadiusKm: Math.min(50, Math.max(0.5, Number(vendor.expressRadiusKm))),
+      expressDeliveryMinutes: Math.min(120, Math.max(5, Math.round(Number(vendor.expressDeliveryMinutes)))),
+      isOpen: Boolean(vendor.isOpen),
+      active: Boolean(vendor.active),
+      shopCategory: (vendor.shopCategory ?? 'Gifts & Stationery').slice(0, 64),
+      description: (vendor.description ?? '').slice(0, 220),
+      prepTimeMinutes: Number(vendor.prepTimeMinutes ?? 5),
+      readyForInstantDelivery: vendor.readyForInstantDelivery !== false,
+      approvalStatus: (vendor.approvalStatus ?? 'Approved').slice(0, 24),
+      accentColor: (vendor.accentColor ?? '#F97316').slice(0, 20),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteVendorInCloud(vendorId: string): Promise<void> {
+  const path = `vendors/${vendorId}`;
+  try {
+    await deleteDoc(doc(db, 'vendors', vendorId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function upsertVendorInventoryInCloud(item: VendorInventoryItem): Promise<void> {
+  const path = `vendorInventory/${item.id}`;
+  try {
+    await setDoc(doc(db, 'vendorInventory', item.id), {
+      id: item.id,
+      vendorId: item.vendorId,
+      productId: item.productId,
+      price: Math.max(0, Number(item.price)),
+      mrp: Math.max(0, Number(item.mrp)),
+      stock: Math.max(0, Math.round(Number(item.stock))),
+      available: Boolean(item.available),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
   }
 }

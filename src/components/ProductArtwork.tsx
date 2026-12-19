@@ -26,21 +26,24 @@ const ARTWORK_PALETTE: Record<
   string,
   { bg: string; surface: string; accent: string; ink: string; tag: string }
 > = {
-  blocks: { bg: '#F4F1EA', surface: '#E4DAC6', accent: '#047857', ink: '#7C2D12', tag: 'Wooden Play' },
-  notebook: { bg: '#F2F4F7', surface: '#DBE4F0', accent: '#334155', ink: '#0F172A', tag: 'A5 · 100 GSM' },
-  watercolor: { bg: '#F0F5F2', surface: '#D6E5DC', accent: '#0F766E', ink: '#134E4A', tag: '24 Pigments' },
-  balloons: { bg: '#F5F3EF', surface: '#E6DFD1', accent: '#047857', ink: '#3F3F46', tag: 'Party Decor' },
-  chess: { bg: '#F3EFE9', surface: '#DED3C1', accent: '#713F12', ink: '#27272A', tag: 'Magnetic' },
-  cards: { bg: '#F6F2EE', surface: '#E8DBD0', accent: '#B91C1C', ink: '#18181B', tag: '108 Cards' },
-  pens: { bg: '#F2F4F5', surface: '#DDE3E8', accent: '#0369A1', ink: '#0F172A', tag: '0.5mm Ink' },
-  bunny: { bg: '#F6F3EE', surface: '#EAE2D7', accent: '#9A6B4C', ink: '#44403C', tag: 'Soft Plush' },
-  wholesale: { bg: '#EEF4F1', surface: '#D2E4DB', accent: '#047857', ink: '#064E3B', tag: '12-Pack' },
-  candles: { bg: '#F6F2EC', surface: '#E8DDC7', accent: '#A16207', ink: '#451A03', tag: 'Gold Dipped' },
-  diecast: { bg: '#F3F4F6', surface: '#DCE1E7', accent: '#B91C1C', ink: '#18181B', tag: 'Alloy Set' },
-  puzzle: { bg: '#EEF3F6', surface: '#D1DFE8', accent: '#0F766E', ink: '#1E293B', tag: '200 Pieces' },
-  wrap: { bg: '#F0F4F0', surface: '#D6E2D6', accent: '#166534', ink: '#14532D', tag: 'Kraft + Satin' },
-  'bulk-balloon': { bg: '#F5F2F0', surface: '#E4DAD4', accent: '#059669', ink: '#3F3F46', tag: '200 Count' },
-  panda: { bg: '#F4F4F5', surface: '#E4E4E7', accent: '#18181B', ink: '#27272A', tag: '35 cm Plush' },
+  blocks: { bg: '#FFF7ED', surface: '#FED7AA', accent: '#EA580C', ink: '#7C2D12', tag: 'Building Play' },
+  notebook: { bg: '#EFF6FF', surface: '#BFDBFE', accent: '#0B2A6B', ink: '#1E3A8A', tag: 'Stationery' },
+  watercolor: { bg: '#ECFDF5', surface: '#A7F3D0', accent: '#047857', ink: '#064E3B', tag: 'Art & Craft' },
+  balloons: { bg: '#FEF3C7', surface: '#FDE68A', accent: '#D97706', ink: '#78350F', tag: 'Party Decor' },
+  chess: { bg: '#F5F0E8', surface: '#E4D8C5', accent: '#713F12', ink: '#27272A', tag: 'Board Game' },
+  cards: { bg: '#FEF2F2', surface: '#FECACA', accent: '#DC2626', ink: '#7F1D1D', tag: 'Card Game' },
+  pens: { bg: '#F0F9FF', surface: '#BAE6FD', accent: '#0284C7', ink: '#0C4A6E', tag: 'Writing Set' },
+  bunny: { bg: '#FDF2F8', surface: '#FBCFE8', accent: '#DB2777', ink: '#831843', tag: 'Soft Plush' },
+  wholesale: { bg: '#ECFDF5', surface: '#BBF7D0', accent: '#15803D', ink: '#14532D', tag: 'Bulk Pack' },
+  candles: { bg: '#FFFBEB', surface: '#FDE68A', accent: '#B45309', ink: '#451A03', tag: 'Celebration' },
+  diecast: { bg: '#F1F5F9', surface: '#CBD5E1', accent: '#B91C1C', ink: '#0F172A', tag: 'Vehicle Toy' },
+  puzzle: { bg: '#ECFEFF', surface: '#A5F3FC', accent: '#0E7490', ink: '#164E63', tag: 'Brain Puzzle' },
+  wrap: { bg: '#F0FDF4', surface: '#BBF7D0', accent: '#166534', ink: '#14532D', tag: 'Gift Essential' },
+  'bulk-balloon': { bg: '#FFF1F2', surface: '#FECDD3', accent: '#E11D48', ink: '#881337', tag: 'Event Pack' },
+  panda: { bg: '#F4F4F5', surface: '#E4E4E7', accent: '#18181B', ink: '#27272A', tag: 'Plush Buddy' },
+  giftbox: { bg: '#FFF7ED', surface: '#FFEDD5', accent: '#F97316', ink: '#7C2D12', tag: 'Gift Box' },
+  mug: { bg: '#EEF2FF', surface: '#C7D2FE', accent: '#3730A3', ink: '#1E1B4B', tag: 'Keepsake' },
+  action: { bg: '#EFF6FF', surface: '#DBEAFE', accent: '#1D4ED8', ink: '#1E3A8A', tag: 'Kids Toy' },
 };
 
 function renderVectorMark(artworkKey: string, accent: string, ink: string) {
@@ -70,9 +73,13 @@ function renderVectorMark(artworkKey: string, accent: string, ink: string) {
     case 'candles':
       return <Flame {...strokeProps} style={{ color: accent }} />;
     case 'diecast':
+    case 'action':
       return <Car {...strokeProps} style={{ color: accent }} />;
     case 'wrap':
       return <Ribbon {...strokeProps} style={{ color: accent }} />;
+    case 'giftbox':
+    case 'mug':
+      return <Gift {...strokeProps} style={{ color: accent }} />;
     default:
       return <Gift {...strokeProps} style={{ color: accent }} />;
   }

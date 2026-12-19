@@ -172,6 +172,8 @@
         "riderName": { "type": "string", "maxLength": 64 },
         "riderPhone": { "type": "string", "maxLength": 15 },
         "riderVehicle": { "type": "string", "maxLength": 48 },
+        "vendorId": { "type": "string", "maxLength": 64 },
+        "vendorName": { "type": "string", "maxLength": 100 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -212,6 +214,45 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["id", "name", "phone", "vehicle", "status", "active", "createdAt", "updatedAt"]
+    },
+    "VendorStore": {
+      "title": "VendorStore",
+      "description": "Multi-vendor store location with independent express radius and hours.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "ownerName": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "ownerEmail": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 15 },
+        "address": { "type": "string", "minLength": 4, "maxLength": 200 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "pinCode": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[0-9]{6}$" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "expressRadiusKm": { "type": "number" },
+        "expressDeliveryMinutes": { "type": "number" },
+        "isOpen": { "type": "boolean" },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "ownerName", "phone", "address", "city", "pinCode", "lat", "lng", "expressRadiusKm", "expressDeliveryMinutes", "isOpen", "active", "updatedAt"]
+    },
+    "VendorInventory": {
+      "title": "VendorInventory",
+      "description": "Per-vendor stock, pricing, and availability override for a master product.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "vendorId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "price": { "type": "number" },
+        "mrp": { "type": "number" },
+        "stock": { "type": "number" },
+        "available": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "vendorId", "productId", "price", "mrp", "stock", "available", "updatedAt"]
     },
     "AdminRecord": {
       "title": "AdminRecord",
@@ -256,6 +297,14 @@
     "/riders/{riderId}": {
       "schema": { "$ref": "#/entities/Rider" },
       "description": "Delivery riders managed strictly by store admins."
+    },
+    "/vendors/{vendorId}": {
+      "schema": { "$ref": "#/entities/VendorStore" },
+      "description": "Public multi-vendor storefront locations."
+    },
+    "/vendorInventory/{invId}": {
+      "schema": { "$ref": "#/entities/VendorInventory" },
+      "description": "Per-vendor stock and pricing overrides."
     },
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminRecord" },

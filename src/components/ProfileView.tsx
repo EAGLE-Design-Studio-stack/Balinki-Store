@@ -393,7 +393,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 {orders.map((order) => (
                   <tr key={order.id} className="hover:bg-zinc-50/70">
                     <td className="py-3.5 px-6 font-mono font-semibold text-zinc-900 text-xs whitespace-nowrap">
-                      {order.orderNumber}
+                      <p>{order.orderNumber}</p>
+                      {order.deliveryOtp && order.status !== 'Delivered' && order.status !== 'Cancelled' && (
+                        <p className="text-[10px] font-bold text-[#EA580C] mt-0.5">
+                          OTP: <span className="tracking-widest">{order.deliveryOtp}</span>
+                        </p>
+                      )}
+                      {order.otpVerified && order.status === 'Delivered' && (
+                        <p className="text-[10px] font-semibold text-emerald-700 mt-0.5">
+                          OTP Verified
+                        </p>
+                      )}
                     </td>
                     <td className="py-3.5 px-4 text-xs text-zinc-600 max-w-[240px] truncate">
                       {order.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
