@@ -1,0 +1,358 @@
+import React, { useEffect, useState } from 'react';
+import {
+  ArrowLeft,
+  Bike,
+  CheckCircle2,
+  Clock,
+  MapPin,
+  Package,
+  Phone,
+  ShoppingBag,
+  Store,
+  Truck,
+} from 'lucide-react';
+import type { Order, OrderStatus, StoreSettings } from '../types';
+import { formatINR } from '../lib/geo';
+
+interface OrderTrackingViewProps {
+  orders: Order[];
+  selectedOrderId: string | null;
+  settings: StoreSettings;
+  onSelectOrder: (orderId: string) => void;
+  onBackToStore: () => void;
+  onCancelOrder: (orderId: string) => Promise<void>;
+}
+
+const STEPS: { key: OrderStatus; label: string; caption: string }[] = [
+  { key: 'Order Placed', label: 'Order Placed', caption: 'Received at store' },
+  { key: 'Packed', label: 'Packed', caption: 'Gift-checked & bagged' },
+  { key: 'Out for Delivery', label: 'Out for Delivery', caption: 'Rider on the way' },
+  { key: 'Delivered', label: 'Delivered', caption: 'Handed over safely' },
+];
+
+export const OrderTrackingView: React.FC<OrderTrackingViewProps> = ({
+  orders,
+  selectedOrderId,
+  settings,
+  onSelectOrder,
+  onBackToStore,
+  onCancelOrder,
+}) => {
+  const activeOrder =
+    orders.find((o) => o.id === selectedOrderId) ??
+    orders.find((o) => o.status !== 'Delivered' && o.status !== 'Cancelled') ??
+    orders[0] ??
+    null;
+
+  const [secondsLeft, setSecondsLeft] = useState<number>(600);
+  const [cancelling, setCancelling] = useState(false);
+
+  useEffect(() => {
+    if (!activeOrder) return;
+    if (activeOrder.deliveryMode !== 'express' || activeOrder.status === 'Delivered' || activeOrder.status === 'Cancelled') {
+      setSecondsLeft(0);
+      return;
+    }
+
+    const updateTimer = () => {
+      const createdMs = new Date(activeOrder.createdAt).getTime();
+      const targetMs = createdMs + activeOrder.etaMinutes * 60 * 1000;
+      const diff = Math.max(0, Math.floor((targetMs - Date.now()) / 1000));
+      setSecondsLeft(diff);
+    };
+    updateTimer();
+    const id = window.setInterval(updateTimer, 1000);
+    return () => window.clearInterval(id);
+  }, [activeOrder]);
+
+  if (!activeOrder) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 py-16 text-center">
+        <div className="w-16 h-16 rounded-2xl bg-zinc-100 flex items-center justify-center text-zinc-400 mx-auto mb-4">
+          <Truck className="w-7 h-7" />
+        </div>
+        <h1 className="font-display text-2xl font-bold text-zinc-900">No orders to track yet</h1>
+        <p className="text-sm text-zinc-500 mt-2">
+          Place an order from Balinki Gift And Toys to see live step-by-step tracking and rider updates.
+        </p>
+        <button
+          type="button"
+          onClick={onBackToStore}
+          className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"
+        >
+          <ShoppingBag className="w-4 h-4" />
+          Start Shopping
+        </button>
+      </div>
+    );
+  }
+
+  const currentStepIdx =
+    activeOrder.status === 'Cancelled'
+      ? -1
+      : Math.max(0, STEPS.findIndex((s) => s.key === activeOrder.status));
+
+  const riderProgress =
+    activeOrder.status === 'Delivered'
+      ? 100
+      : activeOrder.status === 'Out for Delivery'
+      ? 68
+      : activeOrder.status === 'Packed'
+      ? 24
+      : 6;
+
+  const mins = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
+  const secs = String(secondsLeft % 60).padStart(2, '0');
+
+  const handleCancel = async () => {
+    setCancelling(true);
+    try {
+      await onCancelOrder(activeOrder.id);
+    } catch (err) {
+      console.error('Cancel order failed:', err);
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  return (
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={onBackToStore}
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-zinc-900"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Store
+        </button>
+
+        {orders.length > 1 && (
+          <select
+            value={activeOrder.id}
+            onChange={(e) => onSelectOrder(e.target.value)}
+            className="h-9 px-3 rounded-lg border border-zinc-200 bg-white text-xs font-medium text-zinc-800 focus:outline-none focus:border-emerald-600"
+            aria-label="Choose order to track"
+          >
+            {orders.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.orderNumber} · {o.status} ({formatINR(o.grandTotal)})
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      {/* Main Tracking Card */}
+      <div className="bg-white rounded-2xl border border-zinc-200 overflow-hidden">
+        <div className="p-6 sm:p-8 border-b border-zinc-100 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div>
+            <p className="text-xs font-medium text-zinc-500 font-mono">
+              Order {activeOrder.orderNumber} ·{' '}
+              {activeOrder.deliveryMode === 'express' ? 'Express Delivery' : 'Standard Delivery'}
+            </p>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-zinc-900 mt-1">
+              {activeOrder.status === 'Cancelled'
+                ? 'Order Cancelled'
+                : activeOrder.status === 'Delivered'
+                ? 'Delivered to your doorstep'
+                : activeOrder.deliveryMode === 'express'
+                ? `Arriving in ${mins}:${secs}`
+                : settings.standardEtaText}
+            </h1>
+            <p className="text-sm text-zinc-500 mt-1">
+              {activeOrder.deliveryAddress}, {activeOrder.pinCode} ({activeOrder.distanceKm.toFixed(1)} km from store)
+            </p>
+          </div>
+
+          {activeOrder.deliveryMode === 'express' &&
+            activeOrder.status !== 'Delivered' &&
+            activeOrder.status !== 'Cancelled' && (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-5 py-3.5 text-center shrink-0">
+                <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-800">
+                  <Clock className="w-3.5 h-3.5" />
+                  Express Timer
+                </div>
+                <div className="font-mono tabular-nums text-3xl font-bold text-emerald-700 mt-0.5">
+                  {mins}:{secs}
+                </div>
+              </div>
+            )}
+        </div>
+
+        {/* Step-by-Step Progress Bar */}
+        <div className="px-6 sm:px-8 py-6 border-b border-zinc-100">
+          {activeOrder.status === 'Cancelled' ? (
+            <p className="text-sm text-red-700 font-medium">
+              This order was cancelled before dispatch.
+            </p>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {STEPS.map((step, i) => {
+                const done = i <= currentStepIdx;
+                const current = i === currentStepIdx;
+                return (
+                  <div key={step.key} className="relative">
+                    <div className="flex items-center gap-2.5">
+                      <div
+                        className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-bold transition-colors ${
+                          done
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-zinc-100 text-zinc-400 border border-zinc-200'
+                        }`}
+                      >
+                        {i === 0 && <CheckCircle2 className="w-4 h-4" />}
+                        {i === 1 && <Package className="w-4 h-4" />}
+                        {i === 2 && <Truck className="w-4 h-4" />}
+                        {i === 3 && <MapPin className="w-4 h-4" />}
+                      </div>
+                      <div className="min-w-0">
+                        <p
+                          className={`text-xs font-bold truncate ${
+                            current ? 'text-emerald-700' : done ? 'text-zinc-900' : 'text-zinc-400'
+                          }`}
+                        >
+                          {step.label}
+                        </p>
+                        <p className="text-[11px] text-zinc-500 truncate">{step.caption}</p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Interactive Stylized Rider Route Map Preview */}
+        <div className="grid grid-cols-1 lg:grid-cols-3">
+          <div className="lg:col-span-2 p-6 sm:p-8 bg-zinc-50/80 border-b lg:border-b-0 lg:border-r border-zinc-100">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-bold text-zinc-900">Live Route Preview</h2>
+              <span className="text-xs text-zinc-500 font-mono tabular-nums">
+                {activeOrder.distanceKm.toFixed(1)} km · Sariya, Giridih
+              </span>
+            </div>
+
+            <div className="relative rounded-xl border border-orange-200/80 bg-[#F4F6FA] overflow-hidden h-56 sm:h-64">
+              <svg
+                viewBox="0 0 600 260"
+                className="w-full h-full object-cover"
+                aria-label="Delivery route from Balinki Stationery and Gift Shop to destination"
+              >
+                <rect x="0" y="0" width="600" height="260" fill="#F2F5FA" />
+                <path d="M0 70 L600 70 M0 165 L600 165 M120 0 L120 260 M300 0 L300 260 M465 0 L465 260" stroke="#DFE5F0" strokeWidth="14" fill="none" />
+                <path d="M0 115 L600 115 M210 0 L210 260 M390 0 L390 260" stroke="#FFFFFF" strokeWidth="6" fill="none" />
+
+                <circle cx="95" cy="180" r="92" fill="#F97316" fillOpacity="0.09" stroke="#F97316" strokeOpacity="0.45" strokeDasharray="6 6" strokeWidth="1.5" />
+
+                <path
+                  d="M 95 180 C 170 180, 195 115, 290 115 C 380 115, 415 80, 505 80"
+                  fill="none"
+                  stroke="#94A3B8"
+                  strokeWidth="4"
+                  strokeDasharray="8 6"
+                  strokeLinecap="round"
+                />
+
+                <path
+                  d="M 95 180 C 170 180, 195 115, 290 115 C 380 115, 415 80, 505 80"
+                  fill="none"
+                  stroke="#F97316"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                  pathLength={100}
+                  strokeDasharray={`${riderProgress} 100`}
+                />
+
+                <circle cx="95" cy="180" r="14" fill="#0B2A6B" />
+                <text x="95" y="212" textAnchor="middle" fill="#0B2A6B" fontSize="11" fontWeight="700">
+                  Balinki Shop
+                </text>
+
+                <circle cx="505" cy="80" r="14" fill="#F97316" />
+                <text x="505" y="112" textAnchor="middle" fill="#C2410C" fontSize="11" fontWeight="700">
+                  Delivery Spot
+                </text>
+              </svg>
+
+              <div className="absolute left-4 bottom-3 bg-white/95 backdrop-blur-sm border border-orange-200 rounded-xl px-3.5 py-2.5 flex items-center gap-3 shadow-sm max-w-[90%]">
+                <div className={`w-9 h-9 rounded-full text-white flex items-center justify-center shrink-0 ${activeOrder.riderName ? 'bg-[#F97316]' : 'bg-[#0B2A6B]'}`}>
+                  {activeOrder.riderName ? <Bike className="w-4 h-4" /> : <Store className="w-4 h-4" />}
+                </div>
+                <div className="text-xs min-w-0">
+                  {activeOrder.riderName ? (
+                    <>
+                      <p className="font-bold text-[#0B2A6B] truncate">
+                        Rider: {activeOrder.riderName}
+                      </p>
+                      <p className="text-zinc-600 flex items-center gap-1.5 truncate">
+                        <Phone className="w-3 h-3 shrink-0" />
+                        <span className="font-mono">{activeOrder.riderPhone || '9801122334'}</span>
+                        {activeOrder.riderVehicle && (
+                          <span className="hidden sm:inline text-zinc-400">· {activeOrder.riderVehicle}</span>
+                        )}
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-bold text-[#0B2A6B]">Assigning delivery rider</p>
+                      <p className="text-zinc-500">Store team is preparing your order</p>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Order Summary */}
+          <div className="p-6 flex flex-col justify-between space-y-5">
+            <div>
+              <h2 className="text-sm font-bold text-zinc-900 mb-3">Order Items</h2>
+              <div className="divide-y divide-zinc-100">
+                {activeOrder.items.map((item, idx) => (
+                  <div key={`${item.productId}-${idx}`} className="py-2.5 flex justify-between text-xs gap-2">
+                    <span className="text-zinc-700 truncate">
+                      <span className="font-mono font-semibold text-zinc-900">{item.quantity}×</span>{' '}
+                      {item.name}
+                    </span>
+                    <span className="font-mono tabular-nums font-medium text-zinc-900 shrink-0">
+                      {formatINR(item.price * item.quantity)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 pt-3 border-t border-zinc-200 space-y-1.5 text-xs">
+                <div className="flex justify-between text-zinc-500">
+                  <span>Item total</span>
+                  <span className="font-mono tabular-nums">{formatINR(activeOrder.itemTotal)}</span>
+                </div>
+                <div className="flex justify-between text-zinc-500">
+                  <span>Delivery fee</span>
+                  <span className="font-mono tabular-nums">
+                    {activeOrder.deliveryFee === 0 ? 'FREE' : formatINR(activeOrder.deliveryFee)}
+                  </span>
+                </div>
+                <div className="flex justify-between text-sm font-bold text-zinc-900 pt-1">
+                  <span>Total ({activeOrder.paymentMethod})</span>
+                  <span className="font-mono tabular-nums">{formatINR(activeOrder.grandTotal)}</span>
+                </div>
+              </div>
+            </div>
+
+            {activeOrder.status === 'Order Placed' && (
+              <button
+                type="button"
+                disabled={cancelling}
+                onClick={handleCancel}
+                className="w-full h-10 rounded-lg border border-red-200 text-red-700 text-xs font-semibold hover:bg-red-50 disabled:opacity-50 transition-colors"
+              >
+                {cancelling ? 'Cancelling...' : 'Cancel Order'}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

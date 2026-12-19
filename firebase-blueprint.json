@@ -1,0 +1,265 @@
+{
+  "entities": {
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Store location, geo-fence delivery radius, fees, and ETA configuration.",
+      "type": "object",
+      "properties": {
+        "storeName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 200 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "expressRadiusKm": { "type": "number" },
+        "expressDeliveryMinutes": { "type": "number" },
+        "expressFee": { "type": "number" },
+        "standardFee": { "type": "number" },
+        "freeDeliveryAbove": { "type": "number" },
+        "standardEtaText": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 15 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "storeName",
+        "address",
+        "lat",
+        "lng",
+        "expressRadiusKm",
+        "expressDeliveryMinutes",
+        "expressFee",
+        "standardFee",
+        "freeDeliveryAbove",
+        "standardEtaText",
+        "phone",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product category shown in the category navigation bar.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 48, "pattern": "^[a-z0-9_\\-]+$" },
+        "description": { "type": "string", "maxLength": 160 },
+        "iconName": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "name", "slug", "iconName", "sortOrder", "active"]
+    },
+    "Banner": {
+      "title": "Banner",
+      "description": "16:9 promotional hero carousel banner slide.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "subtitle": { "type": "string", "maxLength": 180 },
+        "ctaText": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "ctaCategory": { "type": "string", "maxLength": 48 },
+        "imageUrl": { "type": "string", "minLength": 1, "maxLength": 600 },
+        "sortOrder": { "type": "number" },
+        "active": { "type": "boolean" }
+      },
+      "required": ["id", "title", "subtitle", "ctaText", "ctaCategory", "imageUrl", "sortOrder", "active"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Store product supporting multiple category tags.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 500 },
+        "imageUrl": { "type": "string", "maxLength": 600 },
+        "artworkKey": { "type": "string", "maxLength": 40 },
+        "packSize": { "type": "string", "minLength": 1, "maxLength": 48 },
+        "mrp": { "type": "number" },
+        "price": { "type": "number" },
+        "stock": { "type": "number" },
+        "categories": { "type": "array", "description": "Up to 10 category slugs" },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "packSize",
+        "mrp",
+        "price",
+        "stock",
+        "categories",
+        "featured",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile containing PII.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "fullName": { "type": "string", "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 15 },
+        "phoneVerified": { "type": "boolean" },
+        "email": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "fullName", "phone", "phoneVerified", "createdAt", "updatedAt"]
+    },
+    "UserAddress": {
+      "title": "UserAddress",
+      "description": "Saved delivery address under a specific user.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "label": { "type": "string", "minLength": 2, "maxLength": 32 },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 15 },
+        "line1": { "type": "string", "minLength": 4, "maxLength": 200 },
+        "landmark": { "type": "string", "maxLength": 100 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "pinCode": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[0-9]{6}$" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "isDefault": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "label",
+        "fullName",
+        "phone",
+        "line1",
+        "city",
+        "pinCode",
+        "isDefault",
+        "createdAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer order with live tracking state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "minLength": 3, "maxLength": 24 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "customerPhone": { "type": "string", "minLength": 10, "maxLength": 15 },
+        "deliveryAddress": { "type": "string", "minLength": 5, "maxLength": 250 },
+        "pinCode": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^[0-9]{6}$" },
+        "distanceKm": { "type": "number" },
+        "deliveryMode": { "type": "string", "enum": ["express", "standard"] },
+        "etaMinutes": { "type": "number" },
+        "items": { "type": "array", "description": "Compact snapshot of ordered line items (max 30)" },
+        "itemTotal": { "type": "number" },
+        "deliveryFee": { "type": "number" },
+        "grandTotal": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["COD", "UPI"] },
+        "status": {
+          "type": "string",
+          "enum": ["Order Placed", "Packed", "Out for Delivery", "Delivered", "Cancelled"]
+        },
+        "riderId": { "type": "string", "maxLength": 64 },
+        "riderName": { "type": "string", "maxLength": 64 },
+        "riderPhone": { "type": "string", "maxLength": 15 },
+        "riderVehicle": { "type": "string", "maxLength": 48 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "orderNumber",
+        "userId",
+        "customerName",
+        "customerPhone",
+        "deliveryAddress",
+        "pinCode",
+        "distanceKm",
+        "deliveryMode",
+        "etaMinutes",
+        "items",
+        "itemTotal",
+        "deliveryFee",
+        "grandTotal",
+        "paymentMethod",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Rider": {
+      "title": "Rider",
+      "description": "Delivery rider available for order assignment.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "phone": { "type": "string", "minLength": 10, "maxLength": 15 },
+        "vehicle": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "zone": { "type": "string", "maxLength": 80 },
+        "status": { "type": "string", "enum": ["Available", "On Delivery", "Offline"] },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "vehicle", "status", "active", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted admin role marker document keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/storeSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Store configuration including coordinates and express radius."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Public storefront product categories."
+    },
+    "/banners/{bannerId}": {
+      "schema": { "$ref": "#/entities/Banner" },
+      "description": "Public 16:9 promotional hero carousel banners."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public storefront product catalog."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profiles isolated to the owner and admins."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/UserAddress" },
+      "description": "Private saved delivery addresses per user."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders visible only to the owning user and admins."
+    },
+    "/riders/{riderId}": {
+      "schema": { "$ref": "#/entities/Rider" },
+      "description": "Delivery riders managed strictly by store admins."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Server-managed administrator UID allowlist."
+    }
+  }
+}

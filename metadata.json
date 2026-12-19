@@ -1,0 +1,6 @@
+{
+  "name": "Balinki Gift And Toys",
+  "description": "Quick-commerce storefront for Balinki Gift And Toys on Durga Mandap Road, Sariya, Giridih, Jharkhand — featuring express 10-minute geo-fenced delivery, live order tracking, phone OTP profile management, and a full store admin dashboard.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
